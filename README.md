@@ -20,6 +20,9 @@ POST /api/eval/token
 Returns `{"token":"..."}`. Send it as `Authorization: Bearer <token>` to `/mcp` (Streamable HTTP).
 `diet` is one of veg, jain, eggetarian, nonveg.
 
+## Accounts and REST API
+`POST /api/signup` and `POST /api/login` return a token. With it: `/api/profile`, `/api/restaurants`, `/api/cart`, `/api/orders/preview`, `/api/orders`. Full list at `/docs`.
+
 ## MCP tools
 search_restaurants, get_menu, add_to_cart, view_cart, preview_order, place_order, track_order, cancel_order
 
@@ -53,8 +56,8 @@ Cost: run on the Gemini free tier (nothing paid). Latency excludes rate-limit wa
 Each run is a single pass, so some variation between runs is expected.
 
 ## Known limitations
-- No sign up / log in or delivery address yet; users are created through the token endpoint, and ETA is measured from the city centre.
-- No public REST routes for menus, carts and orders; they are exposed through MCP.
+- Sign up, log in and the delivery address are API only (see /docs); the Genie page creates users through the token endpoint.
+- Without lat/lng in the profile, ETA is measured from the city centre.
 - SQLite on a free host: users, carts and orders are lost on restart. Chat history is in memory.
 - Restaurant closing uses `is_open`; `open_hours` is not checked.
 - Tool calls stream to the page; the reply text arrives in one piece.
