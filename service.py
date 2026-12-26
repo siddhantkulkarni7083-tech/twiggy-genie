@@ -71,6 +71,8 @@ def _dish(user, d):
 
 def search_restaurants(user, city=None, cuisine=None, min_rating=0, max_price=None, max_eta=None, limit=10):
     city = (city or user["city"]).lower()
+    if cuisine and cuisine.lower() in ("jain", "veg", "vegetarian", "eggetarian", "nonveg", "non-veg"):
+        cuisine = None  # a diet, not a cuisine: the profile already filters it
     out = []
     for r in RESTAURANTS.values():
         if (r["city"].lower() != city or not r["is_open"] or r["rating"] < min_rating
