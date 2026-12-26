@@ -4,6 +4,7 @@ from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 import service
+from genie import router
 from mcp_server import mcp
 
 mcp_app = mcp.streamable_http_app()
@@ -38,4 +39,5 @@ def eval_token(profile: Profile):
 def health():
     return {"status": "healthy", "restaurants": len(service.RESTAURANTS), "dishes": len(service.DISHES)}
 
+app.include_router(router)  # Genie page and chat
 app.mount("/", mcp_app)  # serves /mcp

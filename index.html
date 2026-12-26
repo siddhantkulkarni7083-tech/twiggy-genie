@@ -1,0 +1,37 @@
+<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Twiggy Genie</title>
+<style>body{font:15px sans-serif;max-width:900px;margin:auto;padding:12px}main{display:flex;gap:16px;flex-wrap:wrap}
+#chat{flex:2;min-width:280px}aside{flex:1;min-width:220px;border-left:1px solid #ddd;padding-left:12px}
+#log div{margin:8px 0;white-space:pre-wrap}.tool{font:12px monospace;color:#777}.me{text-align:right;color:#06c}
+input,select,button{padding:8px;margin:2px}</style>
+<h2>Twiggy Genie</h2>
+<div><select id="diet"><option>veg</option><option>jain</option><option>eggetarian</option><option>nonveg</option></select>
+<select id="city"><option>Bengaluru</option><option>Mumbai</option><option>Delhi</option><option>Hyderabad</option><option>Chennai</option><option>Pune</option></select>
+<input id="all" placeholder="allergens: peanut,dairy"><button onclick="start()">New session</button></div>
+<main><section id="chat"><div id="log"></div><input id="msg" size="40" placeholder="Order something spicy under 300"><button id="send" onclick="send()">Send</button></section>
+<aside><h3>Cart</h3><div id="cart">Empty</div></aside></main>
+<script>
+let token;
+const $=id=>document.getElementById(id);
+function add(text,cls){const d=document.createElement('div');d.className=cls||'';d.textContent=text;$('log').append(d)}
+async function start(){
+  const r=await fetch('/api/eval/token',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({
+    diet:$('diet').value,city:$('city').value,allergens:$('all').value.split(',').map(s=>s.trim()).filter(Boolean)})});
+  token=(await r.json()).token;$('log').textContent='';$('cart').textContent='Empty';add('Hi! What would you like to eat?')}
+async function send(){
+  const m=$('msg').value.trim();if(!m||!token)return;
+  $('msg').value='';$('send').disabled=true;add(m,'me');
+  try{
+    const r=await fetch('/api/chat',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:JSON.stringify({message:m})});
+    const reader=r.body.getReader(),dec=new TextDecoder();let buf='';
+    for(;;){const{value,done}=await reader.read();if(done)break;buf+=dec.decode(value,{stream:true});
+      const lines=buf.split('\n');buf=lines.pop();
+      for(const l of lines){const e=JSON.parse(l);
+        if(e.type==='text')add(e.text);
+        else if(e.type==='tool')add('🔧 '+e.name+' '+JSON.stringify(e.args),'tool');
+        else $('cart').textContent=e.cart.items.map(i=>i.quantity+' × '+i.name+' ₹'+i.line_total).join('\n')+'\nTotal ₹'+e.cart.total;
+        $('cart').style.whiteSpace='pre-wrap'}}
+  }finally{$('send').disabled=false}}
+$('msg').onkeydown=e=>{if(e.key==='Enter')send()};
+start();
+</script>
